@@ -1,0 +1,7 @@
+# Runtime deps
+pywebview==4.4.1
+watchdog==4.0.1
+psutil==5.9.8
+
+# Build tool
+pyinstaller==6.10.0

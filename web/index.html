@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Logs Tracker &amp; Analyzer</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>Logs Tracker &amp; Analyzer</h1>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div id="perf" class="perf" title="CPU/RAM usage">
+          <span class="barlabel">CPU</span>
+          <div class="bar"><span id="bar-cpu"></span></div>
+          <span id="cpu-pct" class="pct">0%</span>
+          <span class="barlabel">RAM</span>
+          <div class="bar"><span id="bar-ram"></span></div>
+          <span id="ram-pct" class="pct">0%</span>
+        </div>
+        <div id="controls" class="panel leftcontrols">
+          <button id="clear-db" class="btn danger" title="Clear history">Clear</button>
+        </div>
+      </div>
+    </header>
+    <div class="spacer"></div>
+    <main class="mainPanel panel">
+      <section>
+        <div class="stats-head">
+          <h2 class="muted">Stats</h2>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="mode-switch" role="tablist" aria-label="Run Mode" title="Automatic/Manual">
+              <button id="mode-manual" class="chip active" role="tab" aria-selected="true">Manual</button>
+              <button id="mode-auto" class="chip" role="tab" aria-selected="false">Automatic</button>
+            </div>
+            <div class="mode-switch" role="tablist" aria-label="Stats Mode">
+              <button id="stats-mode-files" class="chip active" role="tab" aria-selected="true">File(s)</button>
+              <button id="stats-mode-rows" class="chip" role="tab" aria-selected="false">Row(s)</button>
+            </div>
+          </div>
+        </div>
+    <div id="stats-cards" class="cards"></div>
+    <!-- Global search & filters -->
+        <div id="global-filters" class="panel filters">
+          <div class="row" style="gap:12px;flex-wrap:wrap">
+      <input id="gf-text" type="text" placeholder="Search for file(s) or Procession(s)" style="flex:2;min-width:220px">
+            <select id="gf-status" title="Status">
+              <option value="">Any status</option>
+              <option value="SUCCESS">Success</option>
+              <option value="FAILED">Failed</option>
+              <option value="WARN">Warning/Skipped</option>
+            </select>
+            <select id="gf-ext" title="Extension">
+              <option value="">Extension</option>
+              <option value=".txt">.txt</option>
+              <option value=".csv">.csv</option>
+            </select>
+            <input id="gf-minrows" type="number" min="0" placeholder="Min" style="width:100px" title="Minimum rows">
+            <input id="gf-maxrows" type="number" min="0" placeholder="Max" style="width:100px" title="Maximum rows">
+            <input id="gf-from" type="date" title="From date">
+            <span class="to">to</span>
+            <input id="gf-to" type="date" title="To date">
+            <button id="gf-apply" class="btn">Apply</button>
+            <button id="gf-clear" class="btn minimal">Clear</button>
+          </div>
+        </div>
+        
+      </section>
+      <section style="min-height:0;overflow:auto">
+        <div class="panel" style="min-width:420px">
+          <div class="tabs" role="tablist" aria-label="Mode">
+            <button id="tab-manual" class="chip active" role="tab" aria-selected="true">Manual</button>
+            <button id="tab-auto" class="chip" role="tab" aria-selected="false">Automatic</button>
+          </div>
+          <div id="panel-manual" class="tab-panel" role="tabpanel">
+          <label class="label">Source</label>
+          <div class="row">
+            <input id="src" type="text" placeholder="Select source folder" readonly>
+            <button id="pick-src" class="btn">Browse</button>
+          </div>
+
+          <label class="label">Date DD-MM-YY (modified)</label>
+          <div class="row">
+            <input id="date-from" type="date">
+            <span class="to">to</span>
+            <input id="date-to" type="date">
+          </div>
+
+          <label class="label">SUCCESS folder</label>
+          <div class="row">
+            <input id="out" type="text" placeholder="Select SUCCESS base folder" readonly>
+            <button id="pick-out" class="btn">Browse</button>
+          </div>
+
+          <div class="row actions" style="justify-content:space-between">
+            <div class="group">
+              <button id="run" class="btn primary">Start</button>
+              <button id="pause" class="btn minimal" title="Pause working" disabled>Pause</button>
+              <button id="resume" class="btn" title="Resume" disabled>Resume</button>
+              <button id="stop-def" class="btn danger" title="Stop" disabled>Stop</button>
+            </div>
+            <div id="status" class="status small">Idle</div>
+          </div>
+          </div>
+
+          <div id="panel-auto" class="tab-panel" role="tabpanel" hidden>
+            <label class="label">Source folders</label>
+            <div id="auto-sources"></div>
+            <div class="row" style="margin-top:6px">
+              <button id="auto-add" class="btn">+ Add source</button>
+            </div>
+
+            <label class="label">SUCCESS folder</label>
+            <div class="row">
+              <input id="auto-out" type="text" placeholder="Select SUCCESS base folder" readonly>
+              <button id="auto-pick-out" class="btn">Browse</button>
+            </div>
+
+            <div class="row actions" style="justify-content:space-between">
+              <div class="group">
+                <button id="auto-start" class="btn primary">Start</button>
+                <button id="auto-stop" class="btn minimal">Stop</button>
+              </div>
+              <div id="auto-status" class="status small">Idle</div>
+            </div>
+          </div>
+        </div>
+        <!-- Moved history below manual/auto panel -->
+        <div id="sessions" class="list" aria-live="polite" style="margin-top:12px"></div>
+        <div class="hint muted" style="margin-top:8px;font-size:12px">Tip: click a file to preview its content</div>
+      </section>
+    </main>
+    <!-- Preview Modal -->
+    <div id="preview-modal" class="modal" hidden>
+      <div class="modal-backdrop"></div>
+      <div class="modal-content panel">
+        <div class="modal-header preview-tools">
+          <div class="tools-left vstack">
+            <div class="modal-title">Preview</div>
+            <div class="row tight">
+              <label class="small muted" for="preview-jump">Jump to Line</label>
+              <input id="preview-jump" type="number" min="1" placeholder="# line" />
+              <button id="preview-jump-go" class="btn minimal">Go</button>
+              <button id="preview-jump-start" class="btn minimal" title="Go to start">Start</button>
+              <button id="preview-jump-end" class="btn minimal" title="Go to end">End</button>
+              <div class="spacer-inline"></div>
+              <label class="small muted">Filters</label>
+              <button id="pf-s" class="chip tiny toggle" title="SUCCESS">S</button>
+              <button id="pf-f" class="chip tiny toggle" title="FAILED">F</button>
+              <button id="pf-w" class="chip tiny toggle" title="WARN/SKIPPED">W</button>
+              <button id="pf-i" class="chip tiny toggle" title="INFO">I</button>
+            </div>
+            <div class="row tight">
+              <label class="small muted" for="preview-search">Find</label>
+              <div class="find-wrap">
+                <input id="preview-search" type="text" placeholder="Find text" />
+                <span id="find-counter" class="find-counter" aria-live="polite">0/0</span>
+              </div>
+              <button id="preview-find-prev" class="icon-btn" title="Previous" disabled>&lsaquo;</button>
+              <button id="preview-find-next" class="icon-btn" title="Next" disabled>&rsaquo;</button>
+              <div class="spacer-inline"></div>
+              <label class="small muted" for="preview-status">Change status</label>
+              <select id="preview-status" title="Set overall status">
+                <option value="SUCCESS">SUCCESS</option>
+                <option value="FAILED">FAILED</option>
+                <option value="SKIPPED/WARNING">SKIPPED/WARNING</option>
+                <option value="UNKNOWN">UNKNOWN</option>
+              </select>
+              <button id="preview-save" class="btn primary">Save</button>
+              <button id="preview-discard" class="btn minimal">Discard</button>
+            </div>
+          </div>
+          <div class="tools-right icons">
+            <div class="info-wrap">
+              <button id="modal-info" class="win-icon" title="Shortcuts" aria-label="Info">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+                  <rect x="11" y="10" width="2" height="7" rx="1" fill="currentColor"/>
+                  <circle cx="12" cy="7" r="1.5" fill="currentColor"/>
+                </svg>
+              </button>
+              <div id="shortcuts-card" class="hovercard" role="tooltip" aria-hidden="true">
+                <div class="hc-title">Shortcuts</div>
+                <ul class="hc-list">
+                  <li><kbd>Ctrl</kbd> + <kbd>F</kbd> Focus Find</li>
+                  <li><kbd>Alt</kbd> + <kbd>↑</kbd>/<kbd>↓</kbd> Prev/Next match</li>
+                  <li><kbd>Enter</kbd> Confirm dialogs</li>
+                </ul>
+              </div>
+            </div>
+            <button id="modal-expand" class="win-icon" title="Expand / Restore" aria-label="Expand">&#9633;</button>
+            <button id="modal-close" class="win-icon" aria-label="Close" title="Close">&#10005;</button>
+          </div>
+        </div>
+        <div class="modal-meta muted" id="modal-meta"></div>
+        <div id="preview-lines" class="preview-lines"></div>
+      </div>
+    </div>
+
+    <!-- Close Confirm Modal -->
+    <div id="close-modal" class="modal" hidden>
+      <div class="modal-backdrop"></div>
+      <div class="modal-content panel" style="max-width:520px">
+        <div class="modal-header">
+          <div class="modal-title">Quit application</div>
+        </div>
+        <div class="modal-meta" id="close-modal-msg">
+          Automatic mode is ON. Closing the app will turn it OFF. Do you want to quit?
+        </div>
+        <div class="modal-actions" style="display:flex;gap:8px;justify-content:flex-end;padding:12px 18px">
+          <label style="margin-right:auto;font-size:12px"><input type="checkbox" id="close-dont"/> Do not show again</label>
+          <button id="close-cancel" class="btn minimal">Cancel</button>
+          <button id="close-confirm" class="btn danger">Turn off &amp; Quit</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Preview Save Confirm Modal -->
+    <div id="preview-confirm-modal" class="modal" hidden>
+      <div class="modal-backdrop"></div>
+      <div class="modal-content panel" style="max-width:520px">
+        <div class="modal-header"><div class="modal-title">Confirm status change</div></div>
+        <div class="modal-meta">Apply the new overall status to this file?</div>
+        <div class="modal-actions" style="display:flex;gap:8px;justify-content:flex-end;padding:12px 18px">
+          <label style="margin-right:auto;font-size:12px"><input type="checkbox" id="preview-dont"/> Do not show again</label>
+          <button id="preview-cancel" class="btn minimal">Cancel</button>
+          <button id="preview-ok" class="btn primary">Apply</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stop Definitively Confirm Modal -->
+    <div id="stopdef-modal" class="modal" hidden>
+      <div class="modal-backdrop"></div>
+      <div class="modal-content panel" style="max-width:520px">
+        <div class="modal-header"><div class="modal-title">Stop</div></div>
+        <div class="modal-meta">This will stop the current run and cannot be resumed. Continue?</div>
+        <div class="modal-actions" style="display:flex;gap:8px;justify-content:flex-end;padding:12px 18px">
+          <label style="margin-right:auto;font-size:12px"><input type="checkbox" id="stopdef-dont"/> Do not show again</label>
+          <button id="stopdef-cancel" class="btn minimal">Cancel</button>
+          <button id="stopdef-ok" class="btn danger">Stop</button>
+        </div>
+      </div>
+    </div>
+    <script src="app.js"></script>
+  </body>
+  </html>
